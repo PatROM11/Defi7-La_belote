@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>La Belote - Édition Premium</title>
+    <style>
+        /* Reset et adaptabilité mobile */
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            min-height: 100%;
+            background-color: #1a1a1a;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: white;
+            box-sizing: border-box;
+            overflow-y: auto; 
+            -webkit-overflow-scrolling: touch;
+        }
+
+        h1 {
+            margin: 10px 0 5px 0;
+            color: #d4af37;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+            font-size: 24px;
+            text-align: center;
+        }
+
+        #top-bar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+            padding: 0 10px;
+        }
+        
+        /* Layout principal */
+        #main-layout {
+            display: flex;
+            gap: 15px;
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 10px;
+            justify-content: center;
+            align-items: flex-start;
+            box-sizing: border-box;
+        }
+
+        /* Panneau d'aide latéral (PC uniquement) */
+        #sidebar {
+            width: 220px;
+            background: #2a2a2a;
+            border: 2px solid #d4af37;
+            border-radius: 10px;
+            padding: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            font-size: 11px;
+        }
+
+        #sidebar h3 {
+            margin: 5px 0;
+            color: #d4af37;
+            border-bottom: 1px solid #444;
+            padding-bottom: 2px;
+            text-align: center;
+            font-size: 13px;
+        }
+
+        .rule-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .rule-table th, .rule-table td {
+            padding: 4px;
+            text-align: left;
+            font-size: 11px;
+        }
+
+        .rule-table tr:nth-child(even) { background: #333; }
+
+        /* Bloc Jeu */
+        #game-block {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            flex-grow: 1;
+            max-width: 720px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        /* HUD */
+        #hud {
+            display: flex;
+            justify-content: space-around;
+            width: 100%;
+            background: #222;
+            border: 2px solid #d4af37;
+            border-bottom: none;
+            border-radius: 10px 10px 0 0;
+            padding: 8px 0;
+            font-weight: bold;
+            box-sizing: border-box;
+            font-size: 12px;
+        }
+
+        .score-box { text-align: center; }
+        .score-val { color: #d4af37; font-size: 16px; }
+
+        /* Tapis de jeu avec taille minimale */
+        #game-container {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 72 / 52; 
+            min-height: 380px; 
+            background: radial-gradient(#004d40, #00241b); 
+            border: 6px solid #3e2723;
+            border-radius: 20px;
+            box-shadow: inset 0 0 50px rgba(0,0,0,0.6), 0 10px 25px rgba(0,0,0,0.7);
+            box-sizing: border-box;
+            margin-bottom: 85px; 
+        }
+
+        /* Libellés Joueurs */
+        .player-label {
+            position: absolute;
+            background: rgba(0, 0, 0, 0.85);
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-weight: bold;
+            border: 2px solid #555;
+            z-index: 15;
+            transition: all 0.3s ease;
+            max-width: 25%;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-size: 11px;
+        }
+        .player-label.active { 
+            border-color: #ffeb3b; 
+            box-shadow: 0 0 10px #ffeb3b; 
+            transform: scale(1.03);
+        }
+        
+        #label-p0 { bottom: 6px; left: 50%; transform: translateX(-50%); color: #4fc3f7; }
+        #label-p1 { left: 6px; top: 40%; transform: translateY(-50%); }
+        #label-p2 { top: 6px; left: 50%; transform: translateX(-50%); color: #ffb74d; }
+        #label-p3 { right: 6px; top: 40%; transform: translateY(-50%); }
+
+        /* Boîte d'explications/actions juste au-dessus des cartes du joueur */
+        #table-center {
+            position: absolute;
+            bottom: 95px; 
+            left: 50%;
+            width: 85%;
+            max-width: 450px;
+            height: 42px;
+            transform: translateX(-50%);
+            border: 1px solid rgba(212, 175, 55, 0.5);
+            border-radius: 8px;
+            background: rgba(0, 0, 0, 0.8);
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            z-index: 30;
+            padding: 2px 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+            box-sizing: border-box;
+        }
+
+        #action-prompt {
+            color: #ffeb3b;
+            font-weight: bold;
+            text-align: center;
+            font-size: 11px;
+            text-shadow: 1px 1px 2px black;
+            pointer-events: none;
+            line-height: 1.2;
+        }
+
+        #btn-explain {
+            display: none;
+            padding: 3px 8px;
+            background: #ffb74d;
+            border: none;
+            color: black;
+            font-weight: bold;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 10px;
+            z-index: 35;
+        }
+
+        /* Enchères / Prise Atout */
+        #bidding-box {
+            display: none;
+            position: absolute;
+            top: 55%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.9);
+            border: 2px solid #d4af37;
+            padding: 10px;
+            border-radius: 10px;
+            z-index: 50;
+            text-align: center;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.8);
+            width: 80%;
+            max-width: 280px;
+        }
+        .bid-btn {
+            padding: 6px 10px;
+            margin: 4px;
+            font-weight: bold;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 11px;
+        }
+        .btn-take { background: #4caf50; color: white; border: none; }
+        .btn-pass { background: #f44336; color: white; border: none; }
+        .suit-select-btn { background: #333; color: white; border: 1px solid #777; }
+
+        /* CARTES */
+        .card {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #ffffff, #eaeaea);
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 4px;
+            box-sizing: border-box;
+            font-weight: bold;
+            box-shadow: 3px 3px 8px rgba(0,0,0,0.5), inset 0 0 3px rgba(0,0,0,0.2);
+            user-select: none;
+            border: 1px solid #ccc;
+        }
+
+        .card.red { color: #d32f2f; }
+        .card.black { color: #111111; }
+        
+        .card .suit-center {
+            font-size: 20px;
+            text-align: center;
+            line-height: 1;
+        }
+        .card .top-left { font-size: 12px; line-height: 1; }
+        .card .bottom-right { font-size: 12px; line-height: 1; transform: rotate(180deg); }
+
+        /* Animations */
+        @keyframes playCardAnim {
+            0% { opacity: 0; transform: translate(var(--startX), var(--startY)) scale(0.6); }
+            100% { opacity: 1; transform: translate(0, 0) scale(1); }
+        }
+        .animated-card {
+            animation: playCardAnim 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.15) forwards;
+        }
+
+        /* Main du joueur humain */
+        #player-hand {
+            position: absolute;
+            bottom: -65px; 
+            left: 50%;
+            transform: translateX(-50%);
+            display: grid;
+            grid-auto-flow: column;
+            grid-auto-columns: minmax(22px, 52px); 
+            justify-content: center;
+            z-index: 25;
+            width: 96%;
+            max-width: 540px;
+            height: 75px; 
+        }
+        #player-hand .card {
+            width: 100%;
+            max-width: 52px;
+            height: 75px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        #player-hand .card:hover {
+            transform: translateY(-25px);
+            border-color: #ffeb3b;
+            box-shadow: 0 0 10px #ffeb3b;
+            cursor: pointer;
+            z-index: 40;
+        }
+
+        /* EMPLACEMENTS DES CARTES JOUÉES */
+        .played-container { 
+            position: absolute; 
+            z-index: 6; 
+            pointer-events: none;
+            width: 52px;
+            height: 75px;
+        }
+        
+        #played-0 { bottom: 38%; left: 50%; transform: translateX(-50%); } 
+        #played-1 { left: 30%; top: 40%; transform: translateY(-50%); }    
+        #played-2 { top: 15%; left: 50%; transform: translateX(-50%); }    
+        #played-3 { right: 30%; top: 40%; transform: translateY(-50%); }   
+
+        /* Boutons */
+        .game-btn {
+            padding: 8px 14px;
+            font-size: 13px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+        }
+        #btn-main { background: linear-gradient(#d4af37, #aa820a); color: black; border: 1px solid #ffe57f; }
+        #btn-rules { background: #333; color: #d4af37; border: 1px solid #d4af37; }
+        #btn-credits { background: #222; color: #cfd8dc; border: 1px solid #546e7a; }
+
+        /* Popups / Panneaux */
+        .overlay-panel {
+            display: none;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #2a2a2a;
+            border: 3px solid #d4af37;
+            border-radius: 12px;
+            padding: 12px;
+            z-index: 100;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+            width: 300px;
+            box-sizing: border-box;
+        }
+        .overlay-panel h4 { margin-top: 0; color: #d4af37; text-align: center; margin-bottom: 8px; font-size: 14px; }
+        
+        .panel-step { display: none; }
+        .panel-step.active { display: block; }
+        .input-group { margin-bottom: 6px; display: flex; flex-direction: column; }
+        .input-group label { font-size: 10px; margin-bottom: 2px; color: #ccc; }
+        .input-group input { padding: 5px; border-radius: 4px; border: 1px solid #555; background: #1a1a1a; color: white; font-weight: bold; font-size: 12px; }
+        .panel-buttons { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+        .panel-btn { padding: 8px; border-radius: 6px; border: none; font-weight: bold; cursor: pointer; font-size: 12px; text-align: center; }
+        .btn-gold { background: linear-gradient(#d4af37, #aa820a); color: black; }
+        .btn-dark { background: #444; color: white; }
+
+        #rules-popup { 
+            width: 92%; 
+            max-width: 450px; 
+            max-height: 75vh; 
+            overflow-y: auto; 
+            -webkit-overflow-scrolling: touch;
+        }
+        #rules-popup .rules-content { padding-right: 5px; }
+        #rules-popup p, #rules-popup ul { 
+            font-size: 11px; 
+            color: #ddd; 
+            line-height: 1.4; 
+            margin: 6px 0; 
+            padding-left: 5px; 
+        }
+        #rules-popup ul { padding-left: 20px; }
+
+        /* RESPONSIVE MOBILE */
+        @media (max-width: 768px) {
+            #main-layout { flex-direction: column; align-items: center; }
+            #sidebar { display: none; }
+            #game-block { width: 100%; }
+            #played-1 { left: 26%; }
+            #played-3 { right: 26%; }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>La Belote</h1>
+    
+    <div id="top-bar">
+        <button id="btn-main" class="game-btn" onclick="showNameChoice()">Distribuer les cartes</button>
+        <button id="btn-rules" class="game-btn" onclick="togglePopup('rules-popup', true)">📜 Ordre & Points</button>
+        <button id="btn-credits" class="game-btn" onclick="togglePopup('credits-popup', true)">ℹ️ Crédits</button>
+    </div>
+
+    <div id="main-layout">
+        <div id="sidebar">
+            <h3>Ordre & Points ATOUT</h3>
+            <table class="rule-table" style="margin-bottom: 10px;">
+                <thead><tr><th>Carte</th><th>Pts</th></tr></thead>
+                <tbody>
+                    <tr><td><b>Valet (J)</b></td><td><b>20</b></td></tr>
+                    <tr><td><b>9</b></td><td><b>14</b></td></tr>
+                    <tr><td><b>As (A)</b></td><td>11</td></tr>
+                    <tr><td><b>10</b></td><td>10</td></tr>
+                    <tr><td><b>Roi (K)</b></td><td>4</td></tr>
+                    <tr><td><b>Dame (Q)</b></td><td>3</td></tr>
+                    <tr><td>8, 7</td><td>0</td></tr>
+                </tbody>
+            </table>
+
+            <h3>Ordre & Points NORMAL</h3>
+            <table class="rule-table">
+                <thead><tr><th>Carte</th><th>Pts</th></tr></thead>
+                <tbody>
+                    <tr><td><b>As (A)</b></td><td><b>11</b></td></tr>
+                    <tr><td><b>10</b></td><td><b>10</b></td></tr>
+                    <tr><td><b>Roi (K)</b></td><td>4</td></tr>
+                    <tr><td><b>Dame (Q)</b></td><td>3</td></tr>
+                    <tr><td><b>Valet (J)</b></td><td>2</td></tr>
+                    <tr><td>9, 8, 7</td><td>0</td></tr>
+                </tbody>
+            </table>
+            <p style="font-size: 10px; color:#aaa; margin-top:5px; text-align:center;">Total : 162 pts.<br>Dix de Der inclus (+10 pts).</p>
+        </div>
+
+        <div id="game-block">
+            <div id="hud">
+                <div class="score-box"><div>ATOUT</div><span id="atout-val">-</span></div>
+                <div class="score-box"><div>PRENEUR</div><span id="preneur-val" style="color: #ffeb3b;">-</span></div>
+                <div class="score-box"><div>ÉQUIPE <span id="hud-ns-name">N/S</span></div><span id="score-ns" class="score-val">0</span></div>
+                <div class="score-box"><div>ÉQUIPE <span id="hud-eo-name">E/O</span></div><span id="score-eo" class="score-val">0</span></div>
+            </div>
+
+            <div id="game-container">
+                <div id="label-p0" class="player-label">Vous (Sud)</div>
+                <div id="label-p1" class="player-label">IA 1 (Ouest)</div>
+                <div id="label-p2" class="player-label">IA 2 (Nord)</div>
+                <div id="label-p3" class="player-label">IA 3 (Est)</div>
+
+                <!-- BOX DES ENCHÈRES / DE LA PRISE -->
+                <div id="bidding-box">
+                    <div id="bid-title" style="font-size: 12px; font-weight: bold; margin-bottom: 8px;">Prendre à la retourne ?</div>
+                    <div id="returned-card-area" style="display:flex; justify-content:center; margin-bottom: 8px; height: 70px; width: 50px; margin: 5px auto;"></div>
+                    <div id="bid-actions-1">
+                        <button class="bid-btn btn-take" onclick="handleHumanBid(true, 1)">Prendre</button>
+                        <button class="bid-btn btn-pass" onclick="handleHumanBid(false, 1)">Passer</button>
+                    </div>
+                    <div id="bid-actions-2" style="display:none;">
+                        <button class="bid-btn suit-select-btn" onclick="handleHumanSecondRound('C')">♥ Cœur</button>
+                        <button class="bid-btn suit-select-btn" onclick="handleHumanSecondRound('D')">♦ Carreau</button>
+                        <button class="bid-btn suit-select-btn" onclick="handleHumanSecondRound('S')">♠ Pique</button>
+                        <button class="bid-btn suit-select-btn" onclick="handleHumanSecondRound('H')">♣ Trèfle</button>
+                        <br>
+                        <button class="bid-btn btn-pass" onclick="handleHumanBid(false, 2)" style="margin-top:5px; width:90%;">Passer</button>
+                    </div>
+                </div>
+
+                <!-- POPUP CONFIGURATION DES NOMS -->
+                <div id="name-config-panel" class="overlay-panel">
+                    <div id="step-choice" class="panel-step active">
+                        <h4>Configuration de la partie</h4>
+                        <p style="font-size: 12px; text-align: center; margin: 5px 0; color: #ddd; line-height: 1.3;">
+                            Souhaitez-vous personnaliser le nom des joueurs avant de lancer la Belote ?
+                        </p>
+                        <div class="panel-buttons">
+                            <button class="panel-btn btn-gold" onclick="goToInputs()">✏️ Personnaliser les noms</button>
+                            <button class="panel-btn btn-dark" onclick="applyNamesAndStart(false)">🎲 Noms par défaut</button>
+                        </div>
+                    </div>
+
+                    <div id="step-inputs" class="panel-step">
+                        <h4>Saisie des pseudos</h4>
+                        <div class="input-group">
+                            <label>Votre nom (Sud) :</label>
+                            <input type="text" id="input-p0" value="Vous">
+                        </div>
+                        <div class="input-group">
+                            <label>IA 1 (Ouest) :</label>
+                            <input type="text" id="input-p1" value="IA 1">
+                        </div>
+                        <div class="input-group">
+                            <label>IA 2 (Nord) :</label>
+                            <input type="text" id="input-p2" value="IA 2">
+                        </div>
+                        <div class="input-group">
+                            <label>IA 3 (Est) :</label>
+                            <input type="text" id="input-p3" value="IA 3">
+                        </div>
+                        <div class="panel-buttons">
+                            <button class="panel-btn btn-gold" onclick="applyNamesAndStart(true)">Jouer !</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- POPUP DES REGLES COMPLETES -->
+                <div id="rules-popup" class="overlay-panel">
+                    <h4>Valeur des cartes à la Belote</h4>
+                    <div class="rules-content">
+                        <p>Le jeu se joue avec 32 cartes (du 7 à l'As). L'ordre et les points changent selon la couleur de l'Atout défini.</p>
+                        <p><b>À la couleur d'ATOUT :</b></p>
+                        <ul>
+                            <li><b>Valet (J)</b> : 20 pts (Plus forte carte)</li>
+                            <li><b>Neuf (9)</b> : 14 pts</li>
+                            <li><b>As (A)</b> : 11 pts</li>
+                            <li><b>Dix (10)</b> : 10 pts</li>
+                            <li><b>Roi (K)</b> : 4 pts</li>
+                            <li><b>Dame (Q)</b> : 3 pts</li>
+                            <li>8 et 7 : 0 pt</li>
+                        </ul>
+                        <p><b>Sans Atout (Couleurs normales) :</b></p>
+                        <ul>
+                            <li><b>As (A)</b> : 11 pts</li>
+                            <li><b>Dix (10)</b> : 10 pts</li>
+                            <li><b>Roi (K)</b> : 4 pts</li>
+                            <li><b>Dame (Q)</b> : 3 pts</li>
+                            <li><b>Valet (J)</b> : 2 pts</li>
+                            <li>9, 8 et 7 : 0 pt</li>
+                        </ul>
+                        <p><b>Belote et Rebelote :</b> Posséder le Roi et la Dame d'atout confère un bonus automatique de 20 points à l'équipe.</p>
+                    </div>
+                    <div class="panel-buttons">
+                        <button class="panel-btn btn-gold" onclick="togglePopup('rules-popup', false)">Fermer</button>
+                    </div>
+                </div>
+
+                <!-- POPUP CREDITS -->
+                <div id="credits-popup" class="overlay-panel">
+                    <h4>Crédits</h4>
+                    <p style="text-align:center;">
+                        <b style="color: #d4af37; font-size: 14px;">LA BELOTE PREMIUM</b><br>
+                        Jeu de cartes classique<br><br>
+                        Fait par <span style="color: #ffeb3b; font-weight: bold;">Pat ROM</span><br>
+                        <span style="font-size: 11px; color: #aaa;">(c) 2026</span>
+                    </p>
+                    <div class="panel-buttons">
+                        <button class="panel-btn btn-gold" onclick="togglePopup('credits-popup', false)">Fermer</button>
+                    </div>
+                </div>
+
+                <!-- Boîte d'explications juste au-dessus des cartes du joueur -->
+                <div id="table-center" onclick="handleTableClick()">
+                    <div id="action-prompt">Cliquez sur "Distribuer les cartes" pour commencer</div>
+                    <button id="btn-explain" onclick="showExplanation(event)">❓ Log du pli</button>
+                </div>
+
+                <!-- Réceptacles des cartes jouées au centre -->
+                <div id="played-0" class="played-container"></div>
+                <div id="played-1" class="played-container"></div>
+                <div id="played-2" class="played-container"></div>
+                <div id="played-3" class="played-container"></div>
+
+                <!-- Main du joueur humain -->
+                <div id="player-hand"></div>
+            </div>
+        </div>
+    </div>
+
+<script>
+    const SUITS = { 
+        'C': { name: 'Cœur', sym: '♥', color: 'red' }, 
+        'D': { name: 'Carreau', sym: '♦', color: 'red' }, 
+        'S': { name: 'Pique', sym: '♠', color: 'black' }, 
+        'H': { name: 'Trèfle', sym: '♣', color: 'black' } 
+    };
+
+    // Ordres et Points spécifiques à la Belote
+    const ORDER_ATOUT = ['J', '9', 'A', '10', 'K', 'Q', '8', '7'];
+    const POINTS_ATOUT = { 'J': 20, '9': 14, 'A': 11, '10': 10, 'K': 4, 'Q': 3, '8': 0, '7': 0 };
+
+    const ORDER_NORMAL = ['A', '10', 'K', 'Q', 'J', '9', '8', '7'];
+    const POINTS_NORMAL = { 'A': 11, '10': 10, 'K': 4, 'Q': 3, 'J': 2, '9': 0, '8': 0, '7': 0 };
+
+    const START_POSITIONS = {
+        0: { x: '0px', y: '60px' },   
+        1: { x: '-60px', y: '0px' },  
+        2: { x: '0px', y: '-60px' },  
+        3: { x: '60px', y: '0px' }    
+    };
+
+    let deck = [];
+    let hands = [[], [], [], []]; 
+    let currentAtout = '';
+    let currentTrick = []; 
+    let dealer = 0; 
+    let leader = 0; 
+    let turn = 0; 
+    let preneur = -1;
+    let scoreNS = 0;
+    let scoreEO = 0;
+    let gameState = 'WAITING'; 
+    let lastTrickExplanation = ""; 
+    let returnedCard = null;
+    let bidRound = 1;
+    let bidderIndex = 0;
+
+    // Détection de la belote-rebelote
+    let beloteOwner = -1; 
+    let beloteAnnounced = false;
+
+    let playerNames = { 0: "Vous", 1: "IA 1", 2: "IA 2", 3: "IA 3" };
+
+    function togglePopup(popupId, show) {
+        document.getElementById(popupId).style.display = show ? 'block' : 'none';
+    }
+
+    function showNameChoice() {
+        document.getElementById('top-bar').style.visibility = 'hidden';
+        document.getElementById('name-config-panel').style.display = 'block';
+        document.getElementById('step-choice').classList.add('active');
+        document.getElementById('step-inputs').classList.remove('active');
+    }
+
+    function goToInputs() {
+        document.getElementById('step-choice').classList.remove('active');
+        document.getElementById('step-inputs').classList.add('active');
+    }
+
+    function applyNamesAndStart(useCustomValues) {
+        if (useCustomValues) {
+            playerNames[0] = document.getElementById('input-p0').value.trim() || "Vous";
+            playerNames[1] = document.getElementById('input-p1').value.trim() || "IA 1";
+            playerNames[2] = document.getElementById('input-p2').value.trim() || "IA 2";
+            playerNames[3] = document.getElementById('input-p3').value.trim() || "IA 3";
+        }
+        
+        document.getElementById('name-config-panel').style.display = 'none';
+        document.getElementById('top-bar').style.visibility = 'visible';
+
+        document.getElementById('label-p0').innerText = playerNames[0] + " (Sud)";
+        document.getElementById('label-p1').innerText = playerNames[1] + " (Ouest)";
+        document.getElementById('label-p2').innerText = playerNames[2] + " (Nord)";
+        document.getElementById('label-p3').innerText = playerNames[3] + " (Est)";
+
+        document.getElementById('hud-ns-name').innerText = playerNames[0].substring(0,6) + "/" + playerNames[2].substring(0,6);
+        document.getElementById('hud-eo-name').innerText = playerNames[1].substring(0,6) + "/" + playerNames[3].substring(0,6);
+
+        dealer = Math.floor(Math.random() * 4);
+        startNewHand();
+    }
+
+    function create32Deck() {
+        let newDeck = [];
+        const validValues = ['A', '10', 'K', 'Q', 'J', '9', '8', '7'];
+        for (let suit in SUITS) {
+            for (let val of validValues) {
+                newDeck.push({ value: val, suit: suit });
+            }
+        }
+        for (let i = newDeck.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [newDeck[i], newDeck[j]] = [newDeck[j], newDeck[i]];
+        }
+        return newDeck;
+    }
+
+    function startNewHand() {
+        deck = create32Deck();
+        scoreNS = 0;
+        scoreEO = 0;
+        preneur = -1;
+        currentAtout = '';
+        beloteOwner = -1;
+        beloteAnnounced = false;
+        
+        document.getElementById('score-ns').innerText = scoreNS;
+        document.getElementById('score-eo').innerText = scoreEO;
+        document.getElementById('atout-val').innerText = '-';
+        document.getElementById('preneur-val').innerText = '-';
+        document.getElementById('btn-explain').style.display = 'none';
+        lastTrickExplanation = "";
+        
+        hands = [[], [], [], []];
+        for (let i = 0; i < 4; i++) {
+            hands[i] = deck.slice(i * 5, (i + 1) * 5);
+        }
+        
+        returnedCard = deck[20];
+        
+        clearTable();
+        sortPlayerHand();
+        renderPlayerHand();
+
+        bidRound = 1;
+        bidderIndex = (dealer + 1) % 4;
+        gameState = 'BIDDING';
+        
+        processBiddingCycle();
+    }
+
+    function processBiddingCycle() {
+        updateTurnHighlightBidding();
+        if (bidderIndex === 0) {
+            document.getElementById('bidding-box').style.display = 'block';
+            if (bidRound === 1) {
+                document.getElementById('bid-title').innerHTML = `Tour 1 : Prendre au <b>${returnedCard.value} de ${SUITS[returnedCard.suit].name}</b> ?`;
+                const area = document.getElementById('returned-card-area');
+                area.innerHTML = `
+                    <div class="card ${SUITS[returnedCard.suit].color}">
+                        <div class="top-left">${returnedCard.value}</div>
+                        <div class="suit-center">${SUITS[returnedCard.suit].sym}</div>
+                        <div class="bottom-right">${returnedCard.value}</div>
+                    </div>`;
+                document.getElementById('bid-actions-1').style.display = 'block';
+                document.getElementById('bid-actions-2').style.display = 'none';
+            } else {
+                document.getElementById('bid-title').innerText = "Tour 2 : Choisir une autre couleur d'Atout ?";
+                document.getElementById('returned-card-area').innerHTML = "";
+                document.getElementById('bid-actions-1').style.display = 'none';
+                document.getElementById('bid-actions-2').style.display = 'block';
+            }
+        } else {
+            document.getElementById('bidding-box').style.display = 'none';
+            setTimeout(executeAiBid, 1000);
+        }
+    }
+
+    function handleHumanBid(wantsToTake, round) {
+        if (wantsToTake && round === 1) {
+            validateTake(0, returnedCard.suit);
+        } else {
+            advanceBidder();
+        }
+    }
+
+    function handleHumanSecondRound(chosenSuit) {
+        validateTake(0, chosenSuit);
+    }
+
+    function executeAiBid() {
+        let hasGoodCards = hands[bidderIndex].some(c => c.value === 'J' || c.value === '9');
+        
+        if (bidRound === 1) {
+            let candidateSuit = returnedCard.suit;
+            let countMatching = hands[bidderIndex].filter(c => c.suit === candidateSuit).length;
+            if (countMatching >= 2 && hasGoodCards) {
+                validateTake(bidderIndex, candidateSuit);
+                return;
+            }
+        } else {
+            if (hasGoodCards) {
+                let randomSuit = hands[bidderIndex][0].suit;
+                validateTake(bidderIndex, randomSuit);
+                return;
+            }
+        }
+        alert(`${playerNames[bidderIndex]} passe.`);
+        advanceBidder();
+    }
+
+    function advanceBidder() {
+        bidderIndex = (bidderIndex + 1) % 4;
+        if (bidderIndex === (dealer + 1) % 4) {
+            if (bidRound === 1) {
+                bidRound = 2;
+                alert("Premier tour d'enchère fini. Tout le monde a passé. Début du 2ème tour.");
+                processBiddingCycle();
+            } else {
+                alert("Tout le monde a passé deux fois ! Redistribution totale.");
+                dealer = (dealer + 1) % 4;
+                startNewHand();
+            }
+        } else {
+            processBiddingCycle();
+        }
+    }
+
+    function validateTake(playerIdx, suit) {
+        preneur = playerIdx;
+        currentAtout = suit;
+        document.getElementById('bidding-box').style.display = 'none';
+        
+        alert(`${playerNames[playerIdx]} PREND à ${SUITS[suit].name} ${SUITS[suit].sym}`);
+        
+        const atoutSpan = document.getElementById('atout-val');
+        atoutSpan.innerText = SUITS[currentAtout].sym + " " + SUITS[currentAtout].name;
+        atoutSpan.style.color = SUITS[currentAtout].color === 'red' ? '#ff4d4d' : '#ffffff';
+        document.getElementById('preneur-val').innerText = playerNames[preneur];
+
+        let cardPointer = 20; 
+        for (let i = 0; i < 4; i++) {
+            if (i === preneur) {
+                hands[i].push(returnedCard);
+                hands[i].push(deck[cardPointer++]);
+                hands[i].push(deck[cardPointer++]);
+            } else {
+                hands[i].push(deck[cardPointer++]);
+                hands[i].push(deck[cardPointer++]);
+                hands[i].push(deck[cardPointer++]);
+            }
+        }
+
+        for(let i=0; i<4; i++) {
+            if(i === 0) sortPlayerHand();
+            checkBeloteRebelotePossession(i);
+        }
+
+        renderPlayerHand();
+        
+        leader = (dealer + 1) % 4;
+        turn = leader;
+        currentTrick = [];
+        
+        gameState = 'PLAYING';
+        progressGame();
+    }
+
+    function checkBeloteRebelotePossession(playerIdx) {
+        let hasRoi = hands[playerIdx].some(c => c.value === 'K' && c.suit === currentAtout);
+        let hasDame = hands[playerIdx].some(c => c.value === 'Q' && c.suit === currentAtout);
+        if (hasRoi && hasDame) {
+            beloteOwner = playerIdx;
+        }
+    }
+
+    function updateTurnHighlightBidding() {
+        for (let i = 0; i < 4; i++) {
+            document.getElementById(`label-p${i}`).classList.remove('active');
+        }
+        document.getElementById(`label-p${bidderIndex}`).classList.add('active');
+    }
+
+    function updateTurnHighlight() {
+        for (let i = 0; i < 4; i++) {
+            document.getElementById(`label-p${i}`).classList.remove('active');
+        }
+        if (gameState === 'PLAYING' && currentTrick.length < 4) {
+            document.getElementById(`label-p${turn}`).classList.add('active');
+        }
+    }
+
+    function clearTable() {
+        for(let i=0; i<4; i++) {
+            document.getElementById(`played-${i}`).innerHTML = '';
+        }
+    }
+
+    function sortPlayerHand() {
+        hands[0].sort((a,b) => {
+            if (a.suit === currentAtout && b.suit !== currentAtout) return -1;
+            if (a.suit !== currentAtout && b.suit === currentAtout) return 1;
+            
+            if (a.suit !== b.suit) return a.suit.localeCompare(b.suit);
+            
+            let order = (a.suit === currentAtout) ? ORDER_ATOUT : ORDER_NORMAL;
+            return order.indexOf(a.value) - order.indexOf(b.value);
+        });
+    }
+
+    function renderPlayerHand() {
+        const handDiv = document.getElementById('player-hand');
+        handDiv.innerHTML = '';
+        hands[0].forEach((card, index) => {
+            const cardEl = document.createElement('div');
+            cardEl.className = `card ${SUITS[card.suit].color}`;
+            cardEl.innerHTML = `
+                <div class="top-left">${card.value}</div>
+                <div class="suit-center">${SUITS[card.suit].sym}</div>
+                <div class="bottom-right">${card.value}</div>
+            `;
+            cardEl.onclick = (e) => {
+                e.stopPropagation(); 
+                if (gameState === 'WAITING_HUMAN' && turn === 0) {
+                    tryPlayHuman(index);
+                }
+            };
+            handDiv.appendChild(cardEl);
+        });
+    }
+
+    function progressGame() {
+        updateTurnHighlight();
+        if (turn === 0) {
+            gameState = 'WAITING_HUMAN';
+            document.getElementById('action-prompt').innerHTML = "C'est votre tour ! Touchez une carte valide.";
+        } else {
+            gameState = 'PLAYING_AI';
+            let nameIA = turn === 2 ? playerNames[2] + " (Partenaire)" : playerNames[turn];
+            document.getElementById('action-prompt').innerHTML = "Tour de <b>" + nameIA + "</b>. 👉 Touchez ici.";
+        }
+    }
+
+    function handleTableClick() {
+        if (gameState === 'PLAYING_AI') {
+            playAI();
+        } else if (gameState === 'TRICK_DONE') {
+            resolveTrick();
+        }
+    }
+
+    function tryPlayHuman(cardIndex) {
+        const card = hands[0][cardIndex];
+        
+        if (currentTrick.length > 0) {
+            const leadSuit = currentTrick[0].card.suit;
+            
+            if (card.suit !== leadSuit && hands[0].some(c => c.suit === leadSuit)) {
+                alert(`Obligation de fournir la couleur ! Jouez du ${SUITS[leadSuit].name} (${SUITS[leadSuit].sym}).`);
+                return;
+            }
+            
+            if (card.suit !== leadSuit && leadSuit !== currentAtout && hands[0].some(c => c.suit === currentAtout) && card.suit !== currentAtout) {
+                alert(`Conseil de jeu : Vous n'avez pas de ${SUITS[leadSuit].name}, pensez à utiliser votre Atout !`);
+            }
+        }
+
+        hands[0].splice(cardIndex, 1);
+        renderPlayerHand();
+        executePlay(0, card);
+    }
+
+    function playAI() {
+        const myHand = hands[turn];
+        let cardToPlay;
+
+        if (currentTrick.length === 0) {
+            cardToPlay = myHand.shift();
+        } else {
+            const leadSuit = currentTrick[0].card.suit;
+            const validCards = myHand.filter(c => c.suit === leadSuit);
+
+            if (validCards.length > 0) {
+                cardToPlay = validCards[0];
+                hands[turn] = myHand.filter(c => c !== cardToPlay);
+            } else {
+                const atouts = myHand.filter(c => c.suit === currentAtout);
+                if (atouts.length > 0) {
+                    cardToPlay = atouts[0];
+                    hands[turn] = myHand.filter(c => c !== cardToPlay);
+                } else {
+                    cardToPlay = myHand.shift();
+                }
+            }
+        }
+
+        executePlay(turn, cardToPlay);
+    }
+
+    function executePlay(playerIdx, card) {
+        currentTrick.push({ player: playerIdx, card: card });
+        
+        if (playerIdx === beloteOwner && (card.value === 'K' || card.value === 'Q') && card.suit === currentAtout) {
+            if (!beloteAnnounced) {
+                alert(`📢 Belote ! (+20 pts pour ${playerIdx === 0 || playerIdx === 2 ? 'votre équipe' : "l'équipe adverse"})`);
+                beloteAnnounced = true;
+                if (playerIdx === 0 || playerIdx === 2) scoreNS += 20; else scoreEO += 20;
+            } else {
+                alert(`📢 Rebelote !`);
+            }
+        }
+
+        const randomAngle = (Math.random() * 14 - 7) + "deg";
+        const start = START_POSITIONS[playerIdx];
+        const targetDiv = document.getElementById(`played-${playerIdx}`);
+        
+        targetDiv.innerHTML = `
+            <div class="card ${SUITS[card.suit].color} animated-card" 
+                 style="--startX: ${start.x}; --startY: ${start.y}; transform: rotate(${randomAngle});">
+                <div class="top-left">${card.value}</div>
+                <div class="suit-center">${SUITS[card.suit].sym}</div>
+                <div class="bottom-right">${card.value}</div>
+            </div>`;
+
+        turn = (turn + 1) % 4;
+
+        if (currentTrick.length === 4) {
+            gameState = 'TRICK_DONE';
+            document.getElementById('action-prompt').innerHTML = "<span style='color:#ffeb3b;'>Pli complet !</span> Touchez le centre.";
+        } else {
+            progressGame();
+        }
+    }
+
+    function resolveTrick() {
+        const leadSuit = currentTrick[0].card.suit;
+        let winnerObj = currentTrick[0];
+        let detailsLog = `Couleur demandée : ${SUITS[leadSuit].name}.\n\nCartes jouées :\n`;
+
+        currentTrick.forEach(t => {
+            detailsLog += `- ${playerNames[t.player]} : ${t.card.value} de ${SUITS[t.card.suit].name}\n`;
+        });
+
+        for (let i = 1; i < currentTrick.length; i++) {
+            const current = currentTrick[i];
+            const winnerCard = winnerObj.card;
+            const currentCard = current.card;
+            let currentIsStronger = false;
+
+            if (currentCard.suit === winnerCard.suit) {
+                let order = (currentCard.suit === currentAtout) ? ORDER_ATOUT : ORDER_NORMAL;
+                if (order.indexOf(currentCard.value) < order.indexOf(winnerCard.value)) {
+                    currentIsStronger = true;
+                }
+            } else if (currentCard.suit === currentAtout) {
+                currentIsStronger = true;
+            }
+
+            if (currentIsStronger) {
+                winnerObj = current;
+            }
+        }
+
+        let trickPoints = 0;
+        currentTrick.forEach(t => {
+            let pts = (t.card.suit === currentAtout) ? POINTS_ATOUT[t.card.value] : POINTS_NORMAL[t.card.value];
+            trickPoints += pts;
+        });
+
+        let isLastTrick = (hands[0].length === 0);
+        if (isLastTrick) {
+            trickPoints += 10;
+            detailsLog += `\n(+10 Dix de Der pour le dernier pli !)`;
+        }
+
+        let winnerName = playerNames[winnerObj.player];
+        detailsLog += `\nGagnant : ${winnerName}.\nValeur récoltée : ${trickPoints} pts.`;
+        lastTrickExplanation = detailsLog;
+
+        if (winnerObj.player === 0 || winnerObj.player === 2) {
+            scoreNS += trickPoints;
+            document.getElementById('score-ns').innerText = scoreNS;
+        } else {
+            scoreEO += trickPoints;
+            document.getElementById('score-eo').innerText = scoreEO;
+        }
+
+        leader = winnerObj.player;
+        turn = leader;
+        currentTrick = [];
+        clearTable();
+
+        document.getElementById('btn-explain').style.display = 'block';
+
+        if (!isLastTrick) {
+            document.getElementById('action-prompt').innerHTML = `<b>${winnerName}</b> remporte le pli (+${trickPoints} pts).`;
+            setTimeout(progressGame, 1200);
+        } else {
+            endHand();
+        }
+    }
+
+    function showExplanation(event) {
+        event.stopPropagation(); 
+        if(lastTrickExplanation) {
+            alert(lastTrickExplanation);
+        }
+    }
+
+    function endHand() {
+        gameState = 'GAME_OVER';
+        document.getElementById('btn-explain').style.display = 'none';
+        
+        let msg = `<b>Manche terminée !</b><br>Score : ${playerNames[0]}/${playerNames[2]} : ${scoreNS} pts | ${playerNames[1]}/${playerNames[3]} : ${scoreEO} pts.<br>`;
+        
+        let preneurTeamScore = (prenenur === 0 || preneur === 2) ? scoreNS : scoreEO;
+        
+        if (preneurTeamScore >= 82) {
+            msg += "<span style='color:#66bb6a;'>🏆 Contrat Rempli !</span>";
+        } else {
+            msg += "<span style='color:#ef5350;'>❌ Contrat Dedans (Chute) !</span>";
+        }
+        
+        document.getElementById('action-prompt').innerHTML = msg;
+        document.getElementById('btn-main').style.display = 'block';
+        document.getElementById('btn-main').innerText = 'Lancer une autre donne';
+        
+        dealer = (dealer + 1) % 4;
+    }
+</script>
+</body>
+</html>
