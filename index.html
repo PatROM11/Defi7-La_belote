@@ -559,7 +559,6 @@
         'H': { name: 'Trèfle', sym: '♣', color: 'black' } 
     };
 
-    // Ordres et Points spécifiques à la Belote
     const ORDER_ATOUT = ['J', '9', 'A', '10', 'K', 'Q', '8', '7'];
     const POINTS_ATOUT = { 'J': 20, '9': 14, 'A': 11, '10': 10, 'K': 4, 'Q': 3, '8': 0, '7': 0 };
 
@@ -589,7 +588,6 @@
     let bidRound = 1;
     let bidderIndex = 0;
 
-    // Détection de la belote-rebelote
     let beloteOwner = -1; 
     let beloteAnnounced = false;
 
@@ -665,12 +663,16 @@
         document.getElementById('btn-explain').style.display = 'none';
         lastTrickExplanation = "";
         
+        // Distribution des 5 premières cartes de manière sécurisée en les retirant du paquet
         hands = [[], [], [], []];
-        for (let i = 0; i < 4; i++) {
-            hands[i] = deck.slice(i * 5, (i + 1) * 5);
+        for (let k = 0; k < 5; k++) {
+            for (let i = 0; i < 4; i++) {
+                hands[i].push(deck.pop());
+            }
         }
         
-        returnedCard = deck[20];
+        // La retourne est retirée du paquet pour éviter tout doublon
+        returnedCard = deck.pop();
         
         clearTable();
         sortPlayerHand();
@@ -772,16 +774,16 @@
         atoutSpan.style.color = SUITS[currentAtout].color === 'red' ? '#ff4d4d' : '#ffffff';
         document.getElementById('preneur-val').innerText = playerNames[preneur];
 
-        let cardPointer = 20; 
+        // Distribution de la 2ème phase totalement corrigée avec deck.pop()
         for (let i = 0; i < 4; i++) {
             if (i === preneur) {
-                hands[i].push(returnedCard);
-                hands[i].push(deck[cardPointer++]);
-                hands[i].push(deck[cardPointer++]);
+                hands[i].push(returnedCard); // Le preneur prend l'unique exemplaire de la retourne
+                hands[i].push(deck.pop());    // +1 carte unique
+                hands[i].push(deck.pop());    // +1 carte unique
             } else {
-                hands[i].push(deck[cardPointer++]);
-                hands[i].push(deck[cardPointer++]);
-                hands[i].push(deck[cardPointer++]);
+                hands[i].push(deck.pop());    // +1 carte unique
+                hands[i].push(deck.pop());    // +2 cartes uniques
+                hands[i].push(deck.pop());    // +3 cartes uniques
             }
         }
 
@@ -892,10 +894,6 @@
             if (card.suit !== leadSuit && hands[0].some(c => c.suit === leadSuit)) {
                 alert(`Obligation de fournir la couleur ! Jouez du ${SUITS[leadSuit].name} (${SUITS[leadSuit].sym}).`);
                 return;
-            }
-            
-            if (card.suit !== leadSuit && leadSuit !== currentAtout && hands[0].some(c => c.suit === currentAtout) && card.suit !== currentAtout) {
-                alert(`Conseil de jeu : Vous n'avez pas de ${SUITS[leadSuit].name}, pensez à utiliser votre Atout !`);
             }
         }
 
@@ -1047,7 +1045,7 @@
         
         let msg = `<b>Manche terminée !</b><br>Score : ${playerNames[0]}/${playerNames[2]} : ${scoreNS} pts | ${playerNames[1]}/${playerNames[3]} : ${scoreEO} pts.<br>`;
         
-        let preneurTeamScore = (prenenur === 0 || preneur === 2) ? scoreNS : scoreEO;
+        let preneurTeamScore = (preneur === 0 || preneur === 2) ? scoreNS : scoreEO;
         
         if (preneurTeamScore >= 82) {
             msg += "<span style='color:#66bb6a;'>🏆 Contrat Rempli !</span>";
